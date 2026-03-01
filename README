@@ -1,0 +1,91 @@
+Partners: 
+
+Name: Pavel Sverdlov     NetID: ps1329
+Name: Nyssa Rawat        NetID: nr649
+
+Testing: 
+
+
+We tested on ilab's linux environment using gcc.
+
+Correctness Tests:
+
+1) test_basic.c  
+      Checks basic allocation functionality.  
+      Ensures malloc will return a non-NULL value for a small request.
+
+2) test_splitting.c  
+      Multiple small allocations should succeed rather than consuming the entire heap as one chunk.
+   
+
+3) test_merge.c 
+     
+      Freeing adjacent blocks should merge them so a larger allocation can succeed afterward.
+     
+
+4) test_exhaust.c
+   
+      Repeatedly allocates until the heap can no longer satisfy requests.
+      Confirms malloc prints the required error message on failure and returns NULL.
+      The allocator prints an error when the heap is full; the test prints PASS because
+      failure at that point is the expected/correct behavior.
+
+5) test_large.c 
+      Allocates several large objects.
+      Fills each object with a distinct byte pattern.
+      Confirms the patterns remain intact, ensuring writes to one block do not overwrite another (no overlap/corruption).
+   
+
+Error-Handling Tests (Expected to exit with printed error message.):
+
+These tests intentionally trigger errors described in the spec. Each should print an
+error message and exit while printing an appropriate error.
+
+6) test_badfree.c 
+     Calls free() on a pointer not returned by malloc (e.g., stack pointer).
+
+7) test_doublefree.c  
+     Calls free() twice on the same pointer; verifies double-free detection.
+
+8) test_notatstart.c 
+    Calls free() on an interior pointer (p+1) instead of the start of a block.
+    Note:
+     Because the program exits early, the originally allocated block may not be freed,
+     so leak_check may also report a leak at program termination. This is expected.
+
+Leak Detection Test: 
+
+9) test_leak.c  (Executable: test_leak)
+
+     - Intentionally allocates memory and does not free it.
+     - Confirms leak_check reports leaked bytes/objects at program exit. (<N> bytes leaked in <M> objects.)
+
+
+Stress Testing (memgrind):
+
+memgrind.c
+Purpose:
+  - Performs the required stress workload 50 times and reports average runtime.
+  - Workload contains five tasks:
+    1) malloc/free 1 byte, 120 times
+    (small repeated function)
+    2) malloc 120 1-byte objects, then free all
+    (many simultaneous allocations)
+    3) random allocate/free pattern until 120 total allocations, then free remaining
+    (simulate real functionality, forces reuse logic.)
+    4 (CUSTOM)) Allocate, traverse, and then free a Linked list of 120 differently sized  nodes.
+    (ensure the process maintains the structure of the items it allocated memory to.)
+    5 (CUSTOM)) Allocate 120 blocks of varied sizes, free every other one, reallocate 60 sized blocks, free all blocks.
+    (handle fragmentation, verify it can reuse space effectively.)
+
+How to run:
+  ./memgrind
+
+Expected output:
+  Average time: <value> us
+
+We additionally ran memgrind repeatedly to confirm stability:
+  for i in {1..20}; do ./memgrind; done
+It completed successfully in all runs with varying times due to randomization and shared
+server load.
+
